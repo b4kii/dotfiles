@@ -111,17 +111,39 @@ end)
 -- --- projekty --------------------------------------------------------------
 
 
+-- --- copy mode (Ctrl-t [) ---------------------------------------------------
+-- Domyslne vi-like skroty WezTerma (hjkl, w/b/e, 0/$, g/G, Ctrl-u/d, v/V/Ctrl-v,
+-- y = kopiuj i wyjdz, q/Esc = wyjdz) + wyszukiwanie jak w vimie:
+-- / szukaj, Enter wraca do copy mode na trafieniu, n / N nastepne / poprzednie.
+-- Wlasna tabela zamiast domyslnej wylaczylaby wszystkie pozostale skroty.
+local copy_mode = wezterm.gui.default_key_tables().copy_mode
+table.insert(copy_mode, { key = '/', mods = 'NONE', action = act.Search 'CurrentSelectionOrEmptyString' })
+table.insert(copy_mode, { key = 'n', mods = 'NONE', action = act.CopyMode 'NextMatch' })
+table.insert(copy_mode, { key = 'N', mods = 'SHIFT', action = act.CopyMode 'PriorMatch' })
+
+local search_mode = wezterm.gui.default_key_tables().search_mode
+table.insert(search_mode, {
+  key = 'Enter', mods = 'NONE',
+  action = act.Multiple { act.CopyMode 'AcceptPattern', act.CopyMode 'ClearSelectionMode' },
+})
+
+
 
 return {
   font_size = 14.0,
 
   color_scheme = 'Obsidian',
+  use_fancy_tab_bar = false,
+
 
   harfbuzz_features = {"calt=0", "clig=0", "liga=0"},
   default_prog = { "pwsh.exe", "-NoLogo" },
 
   tab_bar_at_bottom = true,
- 
+
+  -- dluzsza historia (domyslnie 3500 linii -- za malo na dluga sesje claude)
+  scrollback_lines = 20000,
+
   front_end = "WebGpu",
 
   -- brak paddingu
@@ -196,16 +218,8 @@ return {
     { key = "o", mods = "LEADER", action = act.ShowLauncherArgs { flags = "FUZZY|WORKSPACES" } },
   },
 
-  -- vi-like copy mode
   key_tables = {
-    copy_mode = {
-      { key = "h", action = act.CopyMode "MoveLeft" },
-      { key = "j", action = act.CopyMode "MoveDown" },
-      { key = "k", action = act.CopyMode "MoveUp" },
-      { key = "l", action = act.CopyMode "MoveRight" },
-      { key = "v", action = act.CopyMode { SetSelectionMode = "Cell" } },
-      { key = "y", action = act.CopyTo "ClipboardAndPrimarySelection" },
-      { key = "Escape", action = act.CopyMode "Close" },
-    },
+    copy_mode = copy_mode,
+    search_mode = search_mode,
   },
 }
