@@ -4,6 +4,10 @@ local wezterm = require 'wezterm'
 local act = wezterm.action
 local mux = wezterm.mux
 
+-- pwsh.exe and the nvim session directory below only exist on Windows; the same
+-- file is linked on Linux by install.sh.
+local is_windows = wezterm.target_triple:find('windows') ~= nil
+
 wezterm.on("gui-startup", function()
   local tab, pane, window = mux.spawn_window{}
   window:gui_window():maximize()
@@ -13,7 +17,6 @@ wezterm.on('format-tab-title', function(tab)
   local zoom = tab.active_pane.is_zoomed and 'zoom ' or ''
   return ' ⟦' .. (tab.tab_index + 1) .. '⟧ ' .. zoom
 end)
-
 
 -- --- projekty --------------------------------------------------------------
 -- Ctrl-t f: lista projektow. Wybrany otwiera sie w osobnym workspace: nvim
@@ -133,11 +136,11 @@ return {
   font_size = 14.0,
 
   color_scheme = 'Obsidian',
+
   use_fancy_tab_bar = false,
 
-
   harfbuzz_features = {"calt=0", "clig=0", "liga=0"},
-  default_prog = { "pwsh.exe", "-NoLogo" },
+  default_prog = is_windows and { "pwsh.exe", "-NoLogo" } or nil,
 
   tab_bar_at_bottom = true,
 
@@ -174,7 +177,8 @@ return {
     { key = "X", mods = "LEADER", action = act.CloseCurrentTab { confirm = false } },
 
     -- nowe taby (jak nowe window)
-    { key = "c", mods = "LEADER", action = act.SpawnTab "CurrentPaneDomain" },
+    { key = "c", mods = "LEADER", action = act.SpawnCommandInNewTab { domain = "CurrentPaneDomain", cwd = wezterm.home_dir } },
+    { key = "C", mods = "LEADER", action = act.SpawnTab "CurrentPaneDomain" },
 
     -- poprzednia / następna karta
     { key = "p", mods = "LEADER", action = act.ActivateTabRelative(-1) },
